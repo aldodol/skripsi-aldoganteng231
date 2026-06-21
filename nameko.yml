@@ -1,0 +1,4 @@
+AMQP_URI: 'amqp://admin:admin@localhost:5672/saga_app'
+EVENTLET_HUB: 'select'
+web:
+  server_address: '0.0.0.0:8000'

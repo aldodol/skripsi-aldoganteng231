@@ -1,0 +1,50 @@
+docker compose up -d
+venv\Scripts\Activate.ps1
+$env:EVENTLET_NO_GREENDNS = "yes"
+pip install -r requirements.txt
+
+docker exec -it saga-choreography-inventory-service nameko shell --config /app/nameko.yml
+
+n.rpc.inventory_service.init_inventory("PRD-001", "Kopi Hitam", "10000")
+
+locust -f choreography_normal_load_test.py --headless -u 5 -r 1 --run-time 60s
+locust -f choreography_failure_load_test.py --headless -u 1 -r 1 --run-time 3s
+
+SKENARIO NORMAL
+LOAD TEST
+locust -f choreography_normal_load_test.py --headless -u 5 -r 2 --run-time 180s --html=choreography-benchmark.html --csv=normal_load_rendah
+locust -f choreography_normal_load_test.py --headless -u 10 -r 4 --run-time 180s --html=choreography-benchmark.html --csv=normal_load_sedang
+locust -f choreography_normal_load_test.py --headless -u 15 -r 5 --run-time 180s --html=choreography-benchmark.html --csv=normal_load_tinggi
+
+SPIKE TEST
+locust -f choreography_normal_load_test.py --headless -u 20 -r 5 --run-time 30s --html=choreography-benchmark.html --csv=normal_spike
+
+SOAK TEST
+locust -f choreography_normal_load_test.py --headless -u 8 -r 1 --run-time 1800s --html=choreography-benchmark.html --csv=normal_soak
+
+SKENARIO GAGAL + KOMPENSASI
+LOAD TEST
+locust -f choreography_failure_load_test.py --headless -u 5 -r 2 --run-time 180s --html=choreography-benchmark.html --csv=failure_load_rendah
+locust -f choreography_failure_load_test.py --headless -u 10 -r 4 --run-time 180s --html=choreography-benchmark.html --csv=failure_load_sedang
+locust -f choreography_failure_load_test.py --headless -u 15 -r 5 --run-time 180s --html=choreography-benchmark.html --csv=failure_load_tinggi
+
+SPIKE TEST
+locust -f choreography_failure_load_test.py --headless -u 20 -r 5 --run-time 30s --html=choreography-benchmark.html --csv=failure_spike
+
+SOAK TEST
+locust -f choreography_failure_load_test.py --headless -u 8 -r 1 --run-time 1800s --html=choreography-benchmark.html --csv=failure_soak
+
+
+.\sqlite3 saga_choreography\inventory_service\inventory.db "DELETE FROM inventory_reservations WHERE status IN ('CONFIRMED', 'CANCELLED', 'PENDING');"
+
+.\sqlite3 saga_choreography\payment_service\payments.db "DELETE FROM payments WHERE status IN ('AUTHORIZED', 'REFUNDED', 'PENDING', 'FAILED');"
+
+.\sqlite3 saga_choreography\order_service\orders.db "DELETE FROM orders WHERE status IN ('CONFIRMED', 'CANCELLED', 'PENDING');"
+
+.\sqlite3 saga_choreography\inventory_service\inventory.db "SELECT * FROM inventory"
+
+.\sqlite3 saga_choreography\inventory_service\inventory.db "SELECT * FROM inventory_reservations ORDER BY created_at DESC;"
+
+.\sqlite3 saga_choreography\payment_service\payments.db "SELECT * FROM payments ORDER BY created_at DESC;"
+
+.\sqlite3 saga_choreography\order_service\orders.db "SELECT * FROM orders ORDER BY created_at DESC;"

@@ -1,0 +1,101 @@
+services:
+
+  rabbitmq-5673:
+    image: rabbitmq:3-management
+    container_name: saga-choreography-rabbitmq-5673
+    ports:
+      - "5673:5672"
+      - "15673:15673"
+    environment:
+      RABBITMQ_DEFAULT_USER: admin
+      RABBITMQ_DEFAULT_PASS: admin
+      RABBITMQ_DEFAULT_VHOST: saga_app
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "status"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  order-service-choreo:
+    build: ./saga_choreography/order_service
+    container_name: saga-choreography-order-service
+    volumes:
+      - ./saga_choreography/order_service:/app
+    depends_on:
+      rabbitmq-5673:
+        condition: service_healthy
+    environment:
+      AMQP_URI: amqp://admin:admin@rabbitmq-5673:5672/saga_app
+
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket,sys; s=socket.socket(); s.settimeout(1); s.connect(('rabbitmq-5673',5672)); s.close(); sys.exit(0)"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    restart: unless-stopped
+
+  inventory-service-choreo:
+    build: ./saga_choreography/inventory_service
+    container_name: saga-choreography-inventory-service
+    volumes:
+      - ./saga_choreography/inventory_service:/app
+    depends_on:
+      rabbitmq-5673:
+        condition: service_healthy
+    environment:
+      AMQP_URI: amqp://admin:admin@rabbitmq-5673:5672/saga_app
+
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket,sys; s=socket.socket(); s.settimeout(1); s.connect(('rabbitmq-5673',5672)); s.close(); sys.exit(0)"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    restart: unless-stopped
+
+  payment-service-choreo:
+    build: ./saga_choreography/payment_service
+    container_name: saga-choreography-payment-service
+    volumes:
+      - ./saga_choreography/payment_service:/app
+    depends_on:
+      rabbitmq-5673:
+        condition: service_healthy
+    environment:
+      AMQP_URI: amqp://admin:admin@rabbitmq-5673:5672/saga_app
+
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket,sys; s=socket.socket(); s.settimeout(1); s.connect(('rabbitmq-5673',5672)); s.close(); sys.exit(0)"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    restart: unless-stopped
+
+  gateway-choreo:
+    build: ./gateway
+    container_name: saga-choreography-gateway
+    ports:
+      - "8002:8002"
+    volumes:
+      - ./gateway:/app
+    depends_on:
+      rabbitmq-5673:
+        condition: service_healthy
+      order-service-choreo:
+        condition: service_healthy
+      inventory-service-choreo:
+        condition: service_healthy
+      payment-service-choreo:
+        condition: service_healthy
+    environment:
+      AMQP_URI: amqp://admin:admin@rabbitmq-5673:5672/saga_app
+
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket,sys; s=socket.socket(); s.settimeout(1); s.connect(('127.0.0.1',8002)); s.close(); sys.exit(0)"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    restart: unless-stopped

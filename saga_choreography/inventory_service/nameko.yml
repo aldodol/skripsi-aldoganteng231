@@ -1,0 +1,5 @@
+AMQP_URI: 'amqp://admin:admin@rabbitmq-5673:5672/saga_app'
+EVENTLET_HUB: 'select'
+max_workers: 1
+web:
+  server_address: '0.0.0.0:8000'

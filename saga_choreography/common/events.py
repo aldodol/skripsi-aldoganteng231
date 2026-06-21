@@ -1,0 +1,5 @@
+ORDER_CREATED = "order_created"
+STOCK_RESERVED = "stock_reserved"
+STOCK_RESERVATION_FAILED = "stock_reservation_failed"
+PAYMENT_AUTHORIZED = "payment_authorized"
+PAYMENT_FAILED = "payment_failed"
