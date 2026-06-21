@@ -1,0 +1,2 @@
+AMQP_URI: 'amqp://admin:admin@rabbitmq:5672/saga_app'
+EVENTLET_HUB: 'select'

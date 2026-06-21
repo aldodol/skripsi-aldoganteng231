@@ -1,0 +1,4 @@
+nameko[all]
+nameko-sqlalchemy
+sqlalchemy
+

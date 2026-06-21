@@ -1,0 +1,5 @@
+nameko==2.14.0
+eventlet==0.33.0
+locust==2.29.0
+fastapi==0.115.0
+uvicorn==0.32.0      
